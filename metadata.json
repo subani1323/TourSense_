@@ -1,0 +1,9 @@
+{
+  "name": "TourSense",
+  "description": "Real-time Go/No-Go advisor for tourists. Instantly analyze crowd levels, weather, hazards, and experience scores for any travel destination using AI.",
+  "requestFramePermissions": [
+    "geolocation",
+    "microphone",
+    "camera"
+  ]
+}
