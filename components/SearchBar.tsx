@@ -1,6 +1,6 @@
-
 import React, { useState, useEffect } from 'react';
 import { Search } from 'lucide-react';
+import { toast } from 'sonner';
 
 interface SearchBarProps {
   onSearch: (term: string) => void;
@@ -42,7 +42,14 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onTermChange, isLoading
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (term.trim()) onSearch(term);
+    if (!term.trim()) {
+      toast.error('Enter a destination to analyze.', {
+        duration: 4000,
+        position: 'top-center',
+      });
+      return;
+    }
+    onSearch(term);
   };
 
   return (
@@ -60,8 +67,8 @@ const SearchBar: React.FC<SearchBarProps> = ({ onSearch, onTermChange, isLoading
         <Search className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 text-slate-400 w-4.5 h-4.5 sm:w-6 sm:h-6" />
         <button
           type="submit"
-          disabled={isLoading || !term.trim()}
-          className="absolute right-1.5 sm:right-2 top-1.5 bottom-1.5 sm:top-2 sm:bottom-2 bg-slate-900 hover:bg-slate-800 text-white px-3.5 sm:px-8 rounded-full font-black text-[10px] sm:text-xs uppercase tracking-[0.15em] transition-all disabled:opacity-100 shadow-lg flex items-center justify-center gap-2"
+          disabled={isLoading}
+          className="absolute right-1.5 sm:right-2 top-1.5 bottom-1.5 sm:top-2 sm:bottom-2 bg-slate-900 hover:bg-slate-800 text-white px-3.5 sm:px-8 rounded-full font-black text-[10px] sm:text-xs uppercase tracking-[0.15em] transition-all disabled:opacity-60 shadow-lg flex items-center justify-center gap-2"
         >
           {isLoading ? (
              <>
