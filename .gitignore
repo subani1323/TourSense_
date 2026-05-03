@@ -17,6 +17,8 @@ dist-ssr
 .env.*
 !.env.example
 
+gemini-service-key.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

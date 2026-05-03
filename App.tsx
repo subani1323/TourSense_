@@ -1,5 +1,5 @@
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import SearchBar from './components/SearchBar';
 import ScoreCard from './components/ScoreCard';
 import CrowdChart from './components/CrowdChart';
@@ -16,40 +16,9 @@ import DirectionsMap from './components/DirectionsMap';
 import ItineraryFlow from './components/ItineraryFlow';
 import SOSHub from './components/SOSHub';
 import { Toaster, toast } from 'sonner';
-import { analyzeLocation, generateSpeech } from './services/geminiService';
+import { analyzeLocation } from './services/geminiService';
 import { TourSenseData } from './types';
 import { Sparkles, Bot, Map as MapIcon, BedDouble, RefreshCcw, Info, Waves, ExternalLink, AlertCircle, Calendar, Loader2, LifeBuoy, Volume2, VolumeX } from 'lucide-react';
-
-// Implementation of base64 decoding for raw PCM audio data
-function decode(base64: string) {
-  const binaryString = atob(base64);
-  const len = binaryString.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  return bytes;
-}
-
-// Implementation of raw PCM audio decoding into AudioBuffer for Web Audio API
-async function decodeAudioData(
-  data: Uint8Array,
-  ctx: AudioContext,
-  sampleRate: number,
-  numChannels: number,
-): Promise<AudioBuffer> {
-  const dataInt16 = new Int16Array(data.buffer);
-  const frameCount = dataInt16.length / numChannels;
-  const buffer = ctx.createBuffer(numChannels, frameCount, sampleRate);
-
-  for (let channel = 0; channel < numChannels; channel++) {
-    const channelData = buffer.getChannelData(channel);
-    for (let i = 0; i < frameCount; i++) {
-      channelData[i] = dataInt16[i * numChannels + channel] / 32768.0;
-    }
-  }
-  return buffer;
-}
 
 const App: React.FC = () => {
   const [data, setData] = useState<TourSenseData | null>(null);
@@ -72,9 +41,7 @@ const App: React.FC = () => {
   const [isMapModalOpen, setIsMapModalOpen] = useState(false);
   const [isSOSOpen, setIsSOSOpen] = useState(false);
   const [isReading, setIsReading] = useState(false);
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const audioSourceRef = useRef<AudioBufferSourceNode | null>(null);
-  
+
   const [searchTerm, setSearchTerm] = useState('');
 
   const handleSearch = async (term: string) => {
@@ -103,9 +70,8 @@ const App: React.FC = () => {
   };
 
   const stopAudio = () => {
-    if (audioSourceRef.current) {
-        audioSourceRef.current.stop();
-        audioSourceRef.current = null;
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
     }
     setIsReading(false);
   };
@@ -117,39 +83,32 @@ const App: React.FC = () => {
     }
     if (!data) return;
 
-    setIsReading(true);
     const briefing = `Tourist advisory for ${data.locationName}. Experience score is ${data.experienceScore}. Current crowd level is ${data.crowdLevel.current}. Weather is ${data.weather.condition} at ${data.weather.temperature} degrees. Travel tip: ${data.access.notes}.`;
-    
-    try {
-      const base64Audio = await generateSpeech(briefing);
-      if (base64Audio) {
-          // Initialize AudioContext if not already created
-          if (!audioContextRef.current) {
-              audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate: 24000 });
-          }
-          const ctx = audioContextRef.current;
-          
-          // Decode raw PCM from Gemini TTS
-          const audioBuffer = await decodeAudioData(decode(base64Audio), ctx, 24000, 1);
-          
-          const source = ctx.createBufferSource();
-          source.buffer = audioBuffer;
-          source.connect(ctx.destination);
-          audioSourceRef.current = source;
-          
-          source.onended = () => {
-              setIsReading(false);
-              audioSourceRef.current = null;
-          };
-          
-          source.start();
+
+    if (typeof window !== 'undefined' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      setIsReading(true);
+      const utterance = new SpeechSynthesisUtterance(briefing);
+      utterance.lang = 'en-US';
+      utterance.onend = () => setIsReading(false);
+      utterance.onerror = () => {
+        setIsReading(false);
+        toast.error('Could not play briefing audio in this browser.');
+      };
+      const run = () => window.speechSynthesis.speak(utterance);
+      if (window.speechSynthesis.getVoices().length > 0) {
+        run();
       } else {
-          setIsReading(false);
+        window.speechSynthesis.onvoiceschanged = () => {
+          window.speechSynthesis.onvoiceschanged = null;
+          run();
+        };
+        run();
       }
-    } catch (error) {
-      console.error("Audio playback error:", error);
-      setIsReading(false);
+      return;
     }
+
+    toast.error('Speech is not supported in this browser.');
   };
 
   const todayStr = new Date().toLocaleDateString('en-US', { 

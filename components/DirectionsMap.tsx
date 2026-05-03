@@ -87,9 +87,13 @@ const DirectionsMap: React.FC<DirectionsMapProps> = ({ onClose, initialDestinati
   return (
     <div className="relative w-full h-full bg-slate-100 flex flex-col">
       {/* Floating Control Panel */}
-      <div className={`absolute top-4 left-4 right-4 z-20 flex flex-col gap-2 transition-all duration-300 ${isExpanded ? 'max-w-md' : 'max-w-[200px]'}`}>
+      <div
+        className={`absolute top-4 right-4 z-20 flex flex-col gap-2 transition-all duration-300 ${
+          isExpanded ? 'w-[min(100%-2rem,28rem)] max-w-md' : 'items-end'
+        }`}
+      >
         {isExpanded ? (
-          <div className="bg-white/95 backdrop-blur-md p-5 rounded-[2rem] shadow-2xl border border-slate-200 animate-fade-in-up">
+          <div className="bg-white/95 backdrop-blur-md p-5 rounded-[2rem] shadow-2xl border border-slate-200 animate-fade-in-up w-full">
               <div className="flex justify-between items-center mb-5">
                   <h3 className="text-sm font-black text-slate-800 flex items-center gap-2 uppercase tracking-tighter">
                       <Navigation className="w-4 h-4 text-indigo-600" />
